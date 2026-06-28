@@ -1,0 +1,74 @@
+1，需求研究
+
+2，写PRD文档
+
+# 个人作品集网站 PRD
+
+## 核心功能
+1. 首页：大标题 + 简介 + 头像
+2. 关于我：详细介绍 + 技能列表
+3. 项目展示：项目卡片列表，每个卡片包含项目名称、项目截图、简短描述、技术栈、项目链接
+4. 联系方式：邮箱、GitHub、社交媒体链接
+
+## 设计要求
+- 简洁现代的设计风格
+- 深色主题
+- 流畅的滚动动画
+- 移动端适配
+
+3，写技术设计文档
+
+# 技术设计
+
+## 技术栈
+- React + TypeScript + Vite
+- Tailwind CSS
+- React Router（如果需要多页面）
+- Framer Motion（动画效果）
+
+## 项目结构
+src/
+  components/
+    Header.tsx
+    Hero.tsx
+    About.tsx
+    Projects.tsx
+    Contact.tsx
+    Footer.tsx
+  data/
+    projects.ts
+    skills.ts
+  App.tsx
+  main.tsx
+
+## 数据管理
+- 项目数据和技能数据存储在 TypeScript 文件中
+- 使用数组存储，方便后续添加和修改
+
+4，写AGENTS.md文件
+
+# 个人作品集网站开发指令
+
+## 项目概述
+使用 React + TypeScript + Tailwind CSS 开发的个人作品集网站。
+
+## 开发规范
+- 使用函数式组件 + Hooks
+- 使用 Tailwind CSS 编写样式
+- 组件要可复用
+- 代码要有注释
+
+## 设计要求
+- 深色主题（背景 #0a0a0a，文字 #ffffff）
+- 使用渐变色作为强调色
+- 添加平滑的滚动动画
+- 确保移动端适配
+
+## 注意事项
+- 保持设计简洁，不要过度设计
+- 性能优化：图片使用懒加载
+- 确保所有链接可点击
+
+5,开始开发
+
+请根据 PRD.md、TECH_DESIGN.md 和 AGENTS.md 的要求，初始化一个 React + TypeScript + Vite 项目，并安装 Tailwind CSS。

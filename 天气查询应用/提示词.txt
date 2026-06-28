@@ -1,0 +1,211 @@
+# 天气查询应用 – PRD
+
+## 项目概述
+一款基于 React + TypeScript 的天气查询应用，允许用户通过城市名称或自动定位获取实时天气信息及未来几天的天气预报。支持收藏常用城市以便快速查询，所有收藏数据保存在浏览器本地存储中。天气数据来源于 OpenWeatherMap API。
+
+## 核心功能
+
+### 1. 天气查询
+- 用户可通过输入框输入城市名称（支持中文/英文），点击“搜索”按钮查询当前天气。
+- 查询结果需显示以下信息：
+  - 城市名称及日期
+  - 当前温度（摄氏度）
+  - 天气状况（如“晴”、“多云”、“雨”等）
+  - 湿度（百分比）
+  - 风速（米/秒 或 公里/小时）
+  - 天气图标（可从 API 获取）
+- 同时显示未来 3~5 天的天气预报（每天的最高/最低温度、天气状况图标）。
+- 查询过程中显示加载动画（如旋转加载器）。
+- 若查询失败（如城市不存在、网络错误、API Key 无效），需显示用户友好的错误提示（例如“未找到该城市，请检查输入”）。
+
+### 2. 自动定位
+- 页面加载时或通过“定位”按钮，使用浏览器 Geolocation API 获取用户当前经纬度。
+- 根据经纬度调用天气 API 获取当地天气（当前+预报）。
+- 若用户拒绝定位权限，显示提示信息（如“您已拒绝定位权限，请手动输入城市”），并允许手动搜索。
+- 定位过程中同样显示加载状态。
+
+### 3. 城市收藏
+- 用户查询过的城市（或手动添加）可以收藏。
+- 收藏列表显示在侧边栏或下拉区域，每个收藏项展示城市名称。
+- 点击收藏的城市可快速查询该城市的天气（无需重新输入）。
+- 支持从收藏列表中删除城市。
+- 收藏列表使用 `localStorage` 持久化存储，页面刷新后保留。
+- 收藏功能需避免重复添加同一城市。
+
+## 非功能性需求
+- 界面简洁现代，深色主题（背景 `#0a0a0a`，卡片 `#1e1e1e`，文字 `#e0e0e0`）。
+- 响应式布局：桌面端侧边栏+主内容区，移动端堆叠显示。
+- 天气图标使用 OpenWeatherMap 提供的图标链接（`https://openweathermap.org/img/wn/{icon}@2x.png`）。
+- API Key 必须通过环境变量（`.env.local`）管理，不可硬编码。
+- 所有 API 请求需包含错误处理和超时保护。
+- 性能优化：对相同城市的重复查询可缓存短时间内结果（可选）。
+
+## 扩展思路（可选）
+- 显示空气质量指数（需调用额外 API）。
+- 支持多城市对比（同时显示多个收藏城市的天气）。
+- 天气预警信息展示。
+- 动态背景（根据天气状况改变渐变或图片）。
+- 温度单位切换（摄氏度/华氏度）。
+
+---
+
+# 天气查询应用 – 技术设计文档
+
+## 技术栈
+| 类别       | 技术选型                          |
+|-----------|----------------------------------|
+| 前端框架   | React 18 + TypeScript + Vite     |
+| 样式方案   | Tailwind CSS                     |
+| 天气 API   | OpenWeatherMap API (免费版)       |
+| 地理位置   | Geolocation API                  |
+| 存储       | localStorage                     |
+| 状态管理   | React useState + useEffect       |
+| 网络请求   | Fetch API 或 axios                |
+
+## 项目结构
+```
+src/
+├── components/
+│   ├── SearchBar.tsx          // 城市输入框 + 搜索按钮 + 定位按钮
+│   ├── CurrentWeather.tsx     // 当前天气卡片（温度、状况、湿度、风速）
+│   ├── Forecast.tsx           // 未来天气预报列表（每日一项）
+│   ├── Favorites.tsx          // 收藏列表（侧边栏或顶部）
+│   └── LoadingSpinner.tsx     // 加载动画组件
+├── services/
+│   └── weatherApi.ts          // 封装 API 调用：当前天气、预报、按城市/经纬度查询
+├── hooks/
+│   ├── useGeolocation.ts      // 获取用户位置（返回经纬度、加载状态、错误）
+│   └── useLocalStorage.ts     // 封装 localStorage 读写（收藏列表）
+├── types/
+│   └── weather.ts             // 定义天气数据、预报数据、收藏城市等类型
+├── utils/
+│   ├── formatDate.ts          // 格式化日期显示
+│   └── errorHandler.ts        // 统一错误消息转换
+├── App.tsx
+├── main.tsx
+└── index.css
+```
+
+## 核心实现要点
+
+### 1. API 封装（`weatherApi.ts`）
+- 基础 URL：`https://api.openweathermap.org/data/2.5`
+- API Key 从 `import.meta.env.VITE_OPENWEATHER_API_KEY` 读取。
+- 函数：
+  - `getCurrentWeather(city: string)` → 返回当前天气数据
+  - `getForecast(city: string)` → 返回 5 天/3 小时预报（可简化为每天一条）
+  - `getCurrentWeatherByCoords(lat, lon)` → 根据经纬度获取当前天气
+  - `getForecastByCoords(lat, lon)` → 根据经纬度获取预报
+- 所有请求需附加 `units=metric`（摄氏度）和 `lang=zh_cn`（中文描述）。
+- 统一错误处理：捕获网络错误、4xx/5xx 响应，抛出友好错误信息。
+
+### 2. 数据模型
+```typescript
+interface CurrentWeather {
+  city: string;
+  temp: number;
+  feelsLike: number;
+  humidity: number;
+  windSpeed: number;
+  description: string;
+  icon: string;
+  date: string;
+}
+
+interface ForecastItem {
+  date: string;
+  tempMin: number;
+  tempMax: number;
+  description: string;
+  icon: string;
+}
+
+interface FavoriteCity {
+  id: string;      // 使用城市名+国家码作为唯一标识
+  name: string;    // 显示名称（如 "Beijing, CN"）
+}
+```
+
+### 3. 状态管理（`App.tsx`）
+- `currentWeather`：当前天气数据（或 `null`）
+- `forecast`：预报数组
+- `loading`：布尔值，控制加载动画
+- `error`：错误信息字符串
+- `favorites`：收藏城市数组（从 localStorage 初始化）
+- `searchQuery`：输入框绑定值
+
+### 4. 自动定位实现
+- 自定义 hook `useGeolocation`：调用 `navigator.geolocation.getCurrentPosition`，返回 `coords`（`{ lat, lon }`）、`loading`、`error`。
+- 页面加载时自动触发定位（需用户授权），成功则按坐标查询天气；失败则显示提示，等待用户手动输入。
+- 提供“定位”按钮，允许用户重新触发定位。
+
+### 5. 收藏功能
+- 使用 `useLocalStorage` hook，键名 `weather-favorites`。
+- 添加收藏：检查是否已存在，若不存在则更新 state 并写入 localStorage。
+- 删除收藏：根据 id 过滤数组后更新。
+- 点击收藏项：将城市名称填入搜索框并自动触发查询。
+
+## 环境变量配置
+- 创建 `.env.local` 文件，内容：`VITE_OPENWEATHER_API_KEY=145c1eba508aef66185287ec0158f007`
+- 在 `.gitignore` 中添加 `.env.local`，避免 API Key 泄露。
+
+## 响应式布局
+- 使用 Tailwind CSS 的 `flex` 和 `grid`，桌面端左侧为收藏列表（`w-64`），右侧为主内容区；移动端收藏列表折叠或置于顶部。
+
+---
+
+# 天气查询应用 – AGENTS.md（开发指令）
+
+## 项目概述
+开发一个基于 React + TypeScript + Vite + Tailwind CSS 的天气查询应用，调用 OpenWeatherMap API 获取当前天气和未来天气预报，支持按城市名称搜索、自动定位以及城市收藏功能。
+
+## 开发规范
+- 使用函数式组件 + Hooks，TypeScript 严格模式。
+- 样式统一使用 Tailwind CSS，避免自定义 CSS。
+- 组件职责单一：`SearchBar`、`CurrentWeather`、`Forecast`、`Favorites` 各自独立。
+- API 调用统一封装在 `services/weatherApi.ts` 中，不直接在组件内发起 fetch。
+- 环境变量命名以 `VITE_` 开头，通过 `import.meta.env` 访问。
+- 错误处理必须覆盖网络错误、API 返回错误、用户权限拒绝等场景。
+- 代码添加必要注释，特别是 API 调用和异步逻辑。
+
+## 功能实现顺序（建议）
+1. **初始化项目**：Vite + React + TypeScript + Tailwind CSS。
+2. **配置环境变量**：添加 API Key 到 `.env.local`，并在代码中读取。
+3. **封装 API 服务**：实现 `getCurrentWeather`、`getForecast`，测试能否成功获取数据。
+4. **构建基础 UI**：搜索栏、当前天气卡片、预报卡片（静态占位）。
+5. **实现搜索功能**：绑定输入框，点击搜索调用 API，显示加载状态和错误提示，渲染数据。
+6. **实现自动定位**：添加定位按钮，使用 Geolocation API，成功则调用坐标查询。
+7. **实现收藏功能**：
+   - 添加“收藏”按钮（在查询成功后显示）。
+   - 收藏列表展示在侧边栏，支持删除和点击切换。
+   - 使用 `localStorage` 持久化。
+8. **完善用户体验**：加载动画、错误提示、日期格式化、天气图标显示。
+
+## 设计要求
+- 深色主题：全局背景 `#0a0a0a`，卡片背景 `#1e1e1e`，文字 `#e0e0e0`。
+- 当前天气卡片突出显示温度（大号字体，如 `text-6xl`）。
+- 天气预报使用水平滚动或网格布局，每个卡片显示日期、图标、最高/最低温度。
+- 按钮使用渐变色（`from-blue-500 to-purple-600`），hover 效果。
+- 移动端适配：按钮间距足够，文字大小可读，收藏列表可设置为下拉菜单或隐藏侧边栏。
+
+## 注意事项
+- **API Key 安全**：绝对不能硬编码在源代码中，必须使用环境变量。提交代码前检查无泄露。
+- **请求频率限制**：免费版 API 每分钟限制 60 次，避免短时间内重复请求同一城市（可添加简单去抖）。
+- **定位权限**：首次请求定位时，浏览器会弹窗询问用户，需给出上下文说明（如“获取您的位置以显示当地天气”）。
+- **错误处理示例**：
+  - 城市不存在：API 返回 `cod: "404"`，显示“未找到该城市”。
+  - 网络错误：显示“网络连接失败，请稍后重试”。
+  - API Key 无效：显示“服务配置错误”（开发期检查）。
+- **加载状态**：在查询和定位期间禁用搜索按钮，显示加载动画，避免重复请求。
+- **图标使用**：OpenWeatherMap 图标 URL 为 `https://openweathermap.org/img/wn/{icon}@2x.png`，直接 `img` 标签引用。
+
+## 扩展思路（后续可选）
+- 支持多城市天气对比（显示多个收藏城市的天气概要）。
+- 添加空气质量指数（需要额外 API 和 API Key）。
+- 动态背景：根据天气状况改变渐变或背景图片。
+- 温度单位切换（摄氏度/华氏度）并保存用户偏好。
+- 天气预警信息展示（如暴雨、大风预警）。
+
+---
+
+以上三份文档完整描述了天气查询应用的需求、技术设计和开发指令。API Key (`145c1eba508aef66185287ec0158f007`) 需在开发时放入 `.env.local`。

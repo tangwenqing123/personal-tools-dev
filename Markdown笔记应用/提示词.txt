@@ -1,0 +1,167 @@
+# Markdown 笔记应用 – PRD
+
+## 项目概述
+一款基于 React + TypeScript 的 Markdown 笔记应用，支持实时编辑与预览、笔记管理（增删查改）、本地存储及代码语法高亮。界面采用左右分栏布局，左侧为笔记列表 + 编辑器，右侧为实时渲染的预览区。
+
+## 核心功能
+
+### 1. 编辑器与实时预览
+- 左侧提供 Markdown 编辑器（大文本框），支持标准 Markdown 语法。
+- 右侧实时显示渲染后的 HTML 内容，随左侧输入即时更新。
+- 预览区需正确解析标题、列表、链接、图片、代码块、表格等常用元素。
+
+### 2. 笔记管理
+- **笔记列表**：左侧边栏显示所有笔记的标题，按更新时间倒序排列。
+- **新建笔记**：提供“新建笔记”按钮，自动生成默认标题（如“未命名笔记”）和空内容。
+- **切换笔记**：点击列表中的笔记，可在编辑器加载其标题和内容，预览区同步刷新。
+- **删除笔记**：每条笔记旁提供删除按钮，删除前需二次确认。
+- **搜索笔记**：支持按标题关键词实时过滤笔记列表。
+
+### 3. 数据持久化
+- 所有笔记数据保存至浏览器的 `localStorage`，页面刷新后数据不丢失。
+- 初始状态提供 2~3 条示例笔记，展示 Markdown 基础语法（如标题、代码块、列表）。
+
+### 4. 代码语法高亮
+- 代码块需支持主流编程语言（JavaScript、Python、Java、Go、CSS 等）的语法高亮。
+- 使用 `react-syntax-highlighter` 配合亮色/深色主题（建议深色主题以匹配整体风格）。
+
+### 5. 用户体验增强（可选，但建议包含）
+- 自动保存：编辑内容时自动存入 localStorage，无需手动保存。
+- 快捷键支持：`Ctrl+S` 保存（手动保存提示），`Ctrl+B` 加粗选中文本等。
+- Tab 键在编辑器内插入两个空格，不切换焦点。
+
+## 非功能性需求
+- 响应式布局：桌面端左右分栏（编辑器 50%，预览区 50%）；移动端自动切换为上下布局（编辑器在上，预览区在下）。
+- 深色主题为主背景（#0a0a0a），编辑器与预览区使用深色卡片样式，代码高亮主题适配深色。
+- 性能优化：预览渲染使用 `useMemo` 或 `React.memo` 避免不必要的重绘；笔记搜索使用防抖。
+- 代码规范：TypeScript 严格模式，函数式组件 + Hooks，组件拆分合理。
+
+---
+
+# Markdown 笔记应用 – 技术设计文档
+
+## 技术栈
+| 类别       | 技术选型                          |
+|-----------|----------------------------------|
+| 前端框架   | React 18 + TypeScript + Vite     |
+| 样式方案   | Tailwind CSS                     |
+| Markdown 渲染 | react-markdown               |
+| 代码高亮   | react-syntax-highlighter          |
+| 图标库     | lucide-react（可选）              |
+| 存储       | localStorage API                  |
+
+## 项目结构
+```
+src/
+├── components/
+│   ├── Editor.tsx          // Markdown 编辑器（textarea 或受控组件）
+│   ├── Preview.tsx         // 预览区，使用 react-markdown
+│   ├── NoteList.tsx        // 笔记列表 + 搜索框 + 新建按钮
+│   ├── NoteItem.tsx        // 单条笔记（标题、删除按钮）
+│   └── CodeBlock.tsx       // 自定义代码块渲染器（配合 react-syntax-highlighter）
+├── hooks/
+│   ├── useLocalStorage.ts  // 封装 localStorage 读写
+│   └── useDebounce.ts      // 搜索防抖
+├── types/
+│   └── note.ts             // Note 接口定义（id, title, content, updatedAt）
+├── utils/
+│   └── markdown.ts         // 可选：额外 Markdown 配置
+├── App.tsx                 // 主布局，状态管理（当前笔记、笔记列表、搜索词）
+├── main.tsx
+└── index.css              // Tailwind 指令 + 全局样式
+```
+
+## 核心实现要点
+
+### 1. 数据模型
+```typescript
+interface Note {
+  id: string;          // Date.now() + 随机数
+  title: string;       // 纯文本，用于列表显示
+  content: string;     // Markdown 原始文本
+  updatedAt: number;   // 时间戳
+}
+```
+
+### 2. 状态管理
+- 使用 React `useState` 管理 `notes`（笔记数组）、`currentNoteId`（当前打开的笔记 ID）、`searchQuery`。
+- 使用 `useEffect` 监听 `notes` 变化，同步至 localStorage。
+- 当前编辑内容直接绑定到 `currentNote.content`，实时更新预览。
+
+### 3. 实时预览实现
+- `Preview` 组件接收 `markdown` 字符串，内部使用 `react-markdown`。
+- 自定义 `code` 组件：检测语言后使用 `SyntaxHighlighter` 渲染。
+
+### 4. 代码高亮配置
+```jsx
+// CodeBlock 示例逻辑
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+
+<SyntaxHighlighter language={language} style={vscDarkPlus}>
+  {code}
+</SyntaxHighlighter>
+```
+
+### 5. 本地存储键名
+- `markdown-notes`：存储笔记数组。
+- 初始化：若 localStorage 为空，写入三条示例笔记。
+
+## 响应式布局
+- 使用 Tailwind 的 `flex flex-col md:flex-row`。
+- 编辑器与预览区高度设为 `min-h-screen`，移动端自动堆叠。
+
+## 性能优化
+- 预览组件使用 `React.memo`，仅当 `content` 变化时重新渲染。
+- 搜索过滤使用 `useMemo` 缓存过滤后的笔记列表。
+- 编辑器输入使用防抖保存（延迟 500ms 写入 localStorage）。
+
+---
+
+# Markdown 笔记应用 – AGENTS.md（开发指令）
+
+## 项目概述
+开发一个基于 React + TypeScript + Vite + Tailwind CSS 的 Markdown 笔记应用，实现实时编辑预览、笔记管理、本地存储及代码高亮。
+
+## 开发规范
+- 使用函数式组件 + Hooks，禁止使用类组件。
+- TypeScript 严格模式，所有 props 和 state 明确定义类型。
+- 样式统一使用 Tailwind CSS，不编写自定义 CSS（除非必要的基础重置）。
+- 组件划分清晰：`Editor`、`Preview`、`NoteList`、`NoteItem`、`CodeBlock` 等。
+- 代码添加必要注释，尤其是 hooks 和复杂逻辑。
+
+## 功能实现顺序（建议）
+1. **初始化项目**：Vite + React + TypeScript + Tailwind CSS。
+2. **基础布局**：左右分栏，左侧放置编辑器（textarea），右侧放置预览占位。
+3. **Markdown 解析**：安装 `react-markdown`，实现实时预览。
+4. **笔记管理**：
+   - 实现 `useLocalStorage` hook，加载/保存笔记。
+   - 实现笔记列表展示、新建、删除、切换。
+   - 实现搜索功能（前端过滤）。
+5. **代码高亮**：安装 `react-syntax-highlighter`，配置代码块渲染。
+6. **优化体验**：
+   - 自动保存（防抖）。
+   - Tab 键插入空格。
+   - 快捷键（可选：Ctrl+B 加粗，Ctrl+S 手动保存提示）。
+   - 删除确认弹窗（`window.confirm` 或自定义模态框）。
+
+## 设计要求
+- 深色主题：全局背景 `#0a0a0a`，卡片背景 `#1e1e1e`，文字 `#e0e0e0`。
+- 强调色使用蓝紫色渐变（如 `from-blue-500 to-purple-600`）用于按钮和 hover 效果。
+- 编辑器字体使用等宽字体（`font-mono`），预览区使用系统默认无衬线字体。
+- 移动端适配：通过 Tailwind 响应式类实现上下布局，并调整内边距。
+
+## 注意事项
+- **不要直接输出代码**（本次任务仅生成本文档，后续开发 AI 需根据文档输出代码）。
+- 确保所有功能均通过 React 状态驱动，避免直接操作 DOM。
+- localStorage 读写需做异常处理（如存储已满时的 fallback）。
+- 示例笔记至少包含：一个带代码块的笔记（展示 JavaScript 高亮）、一个带列表和标题的笔记。
+- 删除笔记后，若删除的是当前正在编辑的笔记，应自动切换到剩余的第一条笔记；若无笔记，则自动新建一个空白笔记。
+- 搜索框应支持清空搜索条件的功能（如显示清除按钮）。
+
+## 扩展思路（后续可选）
+- 支持导出笔记为 Markdown 文件或 PDF。
+- 添加笔记目录（TOC）自动生成。
+- 支持图片上传（转为 Base64 或托管至图床）。
+- 支持切换编辑器主题（浅色/深色）。
+- 增加笔记标签分类功能。
