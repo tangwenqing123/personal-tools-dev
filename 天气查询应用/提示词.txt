@@ -146,7 +146,7 @@ interface FavoriteCity {
 - 点击收藏项：将城市名称填入搜索框并自动触发查询。
 
 ## 环境变量配置
-- 创建 `.env.local` 文件，内容：`VITE_OPENWEATHER_API_KEY=145c1eba508aef66185287ec0158f007`
+- 创建 `.env.local` 文件，内容：`VITE_OPENWEATHER_API_KEY=YOUR_OPENWEATHER_API_KEY
 - 在 `.gitignore` 中添加 `.env.local`，避免 API Key 泄露。
 
 ## 响应式布局
@@ -208,4 +208,4 @@ interface FavoriteCity {
 
 ---
 
-以上三份文档完整描述了天气查询应用的需求、技术设计和开发指令。API Key (`145c1eba508aef66185287ec0158f007`) 需在开发时放入 `.env.local`。
+以上三份文档完整描述了天气查询应用的需求、技术设计和开发指令。API Key (`YOUR_OPENWEATHER_API_KEY 需在开发时放入 `.env.local`。
